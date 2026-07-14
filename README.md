@@ -15,18 +15,12 @@
 - **macOS** 11.0+ (universal arm64 + x86_64 by default)
 - **Windows** 64-bit (DaVinci Resolve)
 
-Build on each platform separately. Each build writes a **versioned, platform-tagged release folder** containing the `.ofx.bundle`:
+Build on each platform separately :
 
 | Platform | Release folder | Inside the bundle |
 |----------|-------------------------------------|-------------------|
 | macOS | `release/LSP_Simple_LUT_Generator_<version>_macos/` | `Contents/MacOS/<name>.ofx` |
 | Windows | `release/LSP_Simple_LUT_Generator_<version>_windows/` | `Contents/Win64/<name>.ofx` |
-
-Pattern: **`LSP_Simple_LUT_Generator_<version>_<platform>/`**
-
-The bundle inside is always **`LSP_Simple_LUT_Generator_<version>.ofx.bundle`**.
-
-For GitHub Releases, zip each platform folder separately (or ship both in one archive).
 
 ## Build
 
