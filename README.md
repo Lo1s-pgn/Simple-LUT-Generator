@@ -12,27 +12,27 @@
 
 ## Platform
 
-- **macOS** 11.0+ (universal arm64 + x86_64 by default)
-- **Windows** 64-bit (DaVinci Resolve)
+| OS | Notes |
+|----|-------|
+| **macOS** 11.0+ | Universal arm64 + x86_64 by default |
+| **Windows** | 64-bit (DaVinci Resolve) |
 
-Build on each platform separately :
+Build on each platform separately. Each build writes a versioned release folder:
 
-| Platform | Release folder | Inside the bundle |
-|----------|-------------------------------------|-------------------|
-| macOS | `release/LSP_Simple_LUT_Generator_<version>_macos/` | `Contents/MacOS/<name>.ofx` |
-| Windows | `release/LSP_Simple_LUT_Generator_<version>_windows/` | `Contents/Win64/<name>.ofx` |
+| Platform | Release folder |
+|----------|----------------|
+| macOS | `release/LSP_Simple_LUT_Generator_<version>_macos/` |
+| Windows | `release/LSP_Simple_LUT_Generator_<version>_windows/` |
 
 ## Build
 
-**CMake** is the only build system.
+**CMake** is the only build system. See [tools/README.md](tools/README.md) for helper scripts.
 
 ### Prerequisites
 
 - **CMake** 3.22+
 - **macOS:** Xcode Command Line Tools
-- **Windows:** Visual Studio 2022 Build Tools (MSVC), **Ninja** (`winget install Ninja-build.Ninja`)
-
-See [tools/README.md](tools/README.md) for optional build helper scripts.
+- **Windows:** Visual Studio 2022 (MSVC), **Ninja**
 
 ### macOS
 
@@ -44,13 +44,10 @@ Or manually:
 
 ```bash
 cmake -S . -B build/macos -DCMAKE_BUILD_TYPE=Release
-cmake --build build/macos --target lutgen_all
+cmake --build build/macos --target lutgen_all --parallel
 ```
 
-Options at configure time:
-
-- `-DLUTGEN_OFX_FAT_ARCHS=OFF` — single-arch build (host CPU only)
-- `-DOFX_SDK_PATH=...` — alternate OpenFX SDK checkout
+Configure options: `-DLUTGEN_OFX_FAT_ARCHS=OFF` (single-arch), `-DOFX_SDK_PATH=...`
 
 ### Windows
 
@@ -58,43 +55,30 @@ Options at configure time:
 tools\windows\lutgen_build.bat
 ```
 
-Or manually (from a **Developer Command Prompt** or after `vcvars64.bat`):
+Or manually (Developer Command Prompt or after `vcvars64.bat`):
 
 ```powershell
 cmake -S . -B build/windows -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl
-cmake --build build/windows --target lutgen_all
+cmake --build build/windows --target lutgen_all --parallel
 ```
 
 ## GitHub Actions
 
-This repo includes build workflows on GitHub Actions. **Build OFX release** builds macOS and Windows in one run (two jobs, two artifacts).
+**Build OFX release** (`.github/workflows/build-ofx-release.yml`) — trigger manually from GitHub → Actions → Run workflow. Uploads macOS and Windows artifacts.
 
 ## Installation
 
-Copy the bundle from **your platform’s output folder** into the host OFX plug-ins directory, then restart DaVinci Resolve.
+Copy the bundle from your platform’s release folder into the host OFX plug-ins directory, then restart DaVinci Resolve.
 
-If the plug-in does not appear after an upgrade, quit Resolve and delete its OFX plug-in cache file (see paths below), then relaunch.
+| Platform | OFX folder |
+|----------|------------|
+| macOS (all users) | `/Library/OFX/Plugins/` |
+| macOS (current user) | `~/Library/OFX/Plugins/` |
+| Windows | `C:\Program Files\Common Files\OFX\Plugins\` |
 
-### macOS
-
-Use the bundle inside **`release/LSP_Simple_LUT_Generator_<version>_macos/`**. Copy it to:
-
-- `/Library/OFX/Plugins/` (all users), or
-- `~/Library/OFX/Plugins/` (current user)
-
-**Resolve OFX cache (delete if needed):**  
-`~/Library/Application Support/Blackmagic Design/DaVinci Resolve/OFXPluginCacheV2.xml`
-
-### Windows
-
-Use the bundle inside **`release/LSP_Simple_LUT_Generator_<version>_windows/`**. Copy it to:
-
-`C:\Program Files\Common Files\OFX\Plugins\`
-
-(Elevation required when writing under `Program Files`.)
-
-**Resolve OFX cache (delete if needed):**  
-`%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\OFXPluginCacheV2.xml`
+**Resolve OFX cache** (delete if the plug-in does not appear after upgrade):
+- macOS: `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/OFXPluginCacheV2.xml`
+- Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\OFXPluginCacheV2.xml`
 
 ## Log file
 
@@ -107,39 +91,16 @@ Use **Open Log** in the plug-in SUPPORT section.
 
 ## macOS Gatekeeper (unsigned builds)
 
-Release builds are **not signed or notarized**. After you copy the bundle into an OFX folder, macOS may block it from loading in Resolve.
-
-### Method 1 — Terminal (recommended)
-
-Use the path where you actually installed the bundle. Example for the system folder:
-
 ```bash
 BUNDLE="/Library/OFX/Plugins/LSP_Simple_LUT_Generator_<version>.ofx.bundle"
 
 sudo chmod -R 755 "$BUNDLE"
-sudo chown -R root:wheel "$BUNDLE"
+sudo chown -R root:wheel "$BUNDLE"   # skip for ~/Library/OFX/Plugins/
 sudo xattr -dr com.apple.quarantine "$BUNDLE"
 sudo codesign --force --deep --sign - "$BUNDLE"
 ```
 
-For a **user-only** install (`~/Library/OFX/Plugins/...`), use that path in `BUNDLE` and **skip** the `chown root:wheel` line.
-
-When `sudo` asks for your password, type it and press **Enter** (nothing appears on screen — that is normal).
-
-Quit Resolve completely, then reopen it.
-
-### Method 2 — System Settings (no Terminal)
-
-1. Copy a fresh bundle into `/Library/OFX/Plugins/` (or `~/Library/OFX/Plugins/`).
-2. Launch Resolve. If macOS shows a security warning, click **Done**.
-3. Open **System Settings → Privacy & Security**, scroll down, and click **Allow Anyway** next to the blocked plug-in.
-4. In Resolve: **DaVinci Resolve → Preferences → Video Plugins**, find **LSP - Simple LUT Generator**, enable it, save, and quit Resolve.
-5. Launch Resolve again. When prompted, click **Open Anyway** and enter your Mac password.
-
-### Notes
-
-- If your Mac account has **no login password**, the **Open Anyway** step may not work reliably — use Method 1 instead.
-- If still missing in Resolve, elete the OFX cache (path in [Installation](#installation) above) and relaunch.
+Quit and relaunch Resolve.
 
 ## SDK
 
