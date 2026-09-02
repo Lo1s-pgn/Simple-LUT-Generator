@@ -125,30 +125,6 @@ bool lspLutGenBuildAnalyzedCubeFromLinearBase(const OfxRectI& B, int p_N, const 
     return true;
 }
 
-bool lspLutGenBuildAnalyzedCubeForExport(OFX::Image* p_GradedStrip, int p_N, std::vector<float>& p_OutRgba) {
-    if (!p_GradedStrip || p_N < 2)
-        return false;
-    if (p_GradedStrip->getPixelDepth() != OFX::eBitDepthFloat)
-        return false;
-    if (p_GradedStrip->getPixelComponents() != OFX::ePixelComponentRGBA)
-        return false;
-    void* pixelData = p_GradedStrip->getPixelData();
-    if (!pixelData)
-        return false;
-
-    const OfxRectI B = p_GradedStrip->getBounds();
-    if (B.x2 <= B.x1 || B.y2 <= B.y1)
-        return false;
-
-    const int rowBytes = p_GradedStrip->getRowBytes();
-
-    return lspLutGenBuildAnalyzedCubeFromLinearBase(B, p_N, static_cast<const float*>(pixelData), rowBytes, p_OutRgba);
-}
-
-bool lspLutGenBuildAnalyzedCube(OFX::Image* p_GradedStrip, int p_N, std::vector<float>& p_OutRgba, bool /*p_PixelDataIsMetalBuffer*/) {
-    return lspLutGenBuildAnalyzedCubeForExport(p_GradedStrip, p_N, p_OutRgba);
-}
-
 bool lspLutGenCopyImageToHostRgba(OFX::Image* p_Image, std::vector<float>& p_OutRgba, OfxRectI& p_OutBounds, int& p_OutRowBytes) {
     if (!p_Image)
         return false;
